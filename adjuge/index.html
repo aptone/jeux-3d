@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Adjugé 3D</title>
-<meta name="claude:search" content="Un jeu 3D à la première personne en français. On enchérit sur des voitures et des objets, on les expose sur son parking où des clients viennent négocier, on visite des villas, des immeubles et des hôtels de plusieurs pièces, et on peut voler des voitures en échappant à la police.">
+<meta name="claude:search" content="Un jeu 3D à la première personne en français. On enchérit sur des voitures et des objets, on les expose sur son parking où des clients viennent négocier, avec un vendeur salarié si on veut, on visite des villas, des immeubles et des hôtels de plusieurs pièces, et on peut voler des voitures en échappant à la police.">
 <style>
 :root{color-scheme:light dark;--card:#fff;--ink:#17232d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--card:#202c36;--ink:#edf1f3}}
@@ -175,11 +175,12 @@ if(mode=='lift'){p.innerHTML='<h2>Ascenseur</h2>'+[...Array(maxFloor()+1).keys()
 if(mode=='villa'){const v=who,mine=S.homes.includes(v.name);p.innerHTML=`<h2>${v.name}</h2><p>${mine?'C’est chez toi.':'Prix : '+eur(v.price)}</p>`+(mine?btn('Entrer',"enterRoom('villa',who.name)"):btn('Acheter','buyVilla()',S.cash<v.price))+btn('Fermer','show(null)');return}
 if(mode=='inside'){p.innerHTML=`<h2>Acheteur fortuné</h2><p>« Montrez-moi ce que vous vendez. Ici, je paie bien. »</p>`+(S.inv.map((o,i)=>o.kept?'':`<div class="row"><span>${o.name}</span>${btn('Proposer',`sellIn(${i})`)}</div>`).join('')||'<p>Tu n’as rien à vendre.</p>')+btn('Fermer','show(null)');return}
 if(mode=='pnj'){const w=pal,n=w.need;p.innerHTML=`<h2>${w.name} · ${w.rich?'riche':'modeste'}</h2>`+(!n?'<p>« Tout va bien, merci ! »</p>':n.t=='item'?`<p>« Je cherche : <b>${n.item}</b>. Je paie ${eur(n.pay)}. »</p>${btn('Vendre','help()',!S.inv.some(o=>o.name==n.item&&!o.kept))}`:n.t=='colis'?`<p>« Peux-tu livrer mon colis ? ${eur(n.pay)} pour toi. »</p>${btn('Accepter','help()',!!job)}`:`<p>« Je n’ai pas de quoi manger… Tu peux m’aider ? »</p>${btn('Donner 500 €','help()',S.cash<500)}`)+btn('Fermer','show(null)');return}
-if(mode=='team'){p.innerHTML=`<h2>Ton entreprise</h2><p>${eur(S.cash)}</p><p>${msg}</p>`+S.team.map((a,i)=>`<div class="row"><span><b>${a.name}</b></span><span>${a.end?`${a.type=='buy'?'Achat':a.type=='steal'?'Vol discret':'Se fait oublier'} · ${Math.max(0,Math.ceil((a.end-Date.now())/1000))} s`:[150000,300000,900000].map(b=>btn('Acheter '+b/1000+' k€',`mission(${i},${b})`,S.cash<b)).join('')+btn('Voler discrètement (5 k€)',`mission(${i},0)`,S.cash<5000)}</span></div>`).join('')+(S.team.length<3?btn('Embaucher un assistant (20 k€)','hire()',S.cash<20000):'')+btn('Fermer','show(null)');return}
+if(mode=='team'){p.innerHTML=`<h2>Ton entreprise</h2><p>${eur(S.cash)}</p><p>${msg}</p>`+S.team.map((a,i)=>`<div class="row"><span><b>${a.name}</b></span><span>${a.end?`${a.type=='buy'?'Achat':a.type=='steal'?'Vol discret':'Se fait oublier'} · ${Math.max(0,Math.ceil((a.end-Date.now())/1000))} s`:[150000,300000,900000].map(b=>btn('Acheter '+b/1000+' k€',`mission(${i},${b})`,S.cash<b)).join('')+btn('Voler discrètement (5 k€)',`mission(${i},0)`,S.cash<5000)}</span></div>`).join('')+(S.team.length<3?btn('Embaucher un assistant (20 k€)','hire()',S.cash<20000):'')+btn(S.seller?'🤝 Mon vendeur : '+SELLERS[S.seller.k].name:'🤝 Engager un vendeur',"msg='';show('vendeur')")+btn('Fermer','show(null)');return}
 if(mode=='nego'){p.innerHTML=`<h2>${neg.o.name}</h2>${photo(neg.o.name,col(neg.o))}<p>Estimation : ${eur(neg.o.value)}</p>${neg.log.slice(-6).map(l=>`<p>${l}</p>`).join('')}<input id="n_price" type="number" inputmode="numeric" placeholder="Ton prix en €"><input id="n_msg" maxlength="200" placeholder="Ton message">${btn('Envoyer','send()')}${btn('Accepter '+eur(neg.offer),'conclude(neg.offer)')}${btn('Arrêter','show(null)')}`;if(neg.log.length>1)p.scrollTop=p.scrollHeight;return}
 if(mode=='client'){const c=who;p.innerHTML=`<h2>${c.name}</h2>`+(order?'<p>Termine d’abord ta commande en cours.</p>':`${photo(CARS[c.k][0],COL[c.k])}<p>« Je veux une <b>${CARS[c.k][0]}</b>. Je verse ${eur(CARS[c.k][1])} d’acompte à la concession, et ${eur(CARS[c.k][1]*.25)} pour toi à la livraison. »</p>`+btn('J’accepte','accept()'))+btn('Fermer','show(null)');return}
 if(mode=='bid'){const me=L.lead=='Toi';p.innerHTML=`<h2>${L.name}</h2>${photo(L.name,L.color)}<p>Estimation : environ ${eur(L.value)}</p><h1>${eur(L.price)}</h1><p><b>${L.lead?(me?'Tu mènes':L.lead+' mène'):'Mise à prix'}</b> ${['','Une fois…','Deux fois…'][L.step]||''}</p>
 ${L.over?`<p>${msg}</p>`+btn('Lot suivant','nextLot()'):btn('Miser '+eur(next()),'bid(1)',me||next()>S.cash)+btn('Grosse mise','bid(5)',me||L.price+(next()-L.price)*5>S.cash)}${L.lead&&!L.over?'':btn('Quitter','show(null)')}`}
+else if(mode=='vendeur')p.innerHTML=sellerPanel();
 else if(mode=='item')p.innerHTML=itemPanel();
 else p.innerHTML=lotPanel()}
 function bid(n){L.price+=(next()-L.price)*n;L.lead='Toi';L.step=0;tick();render()}
@@ -541,29 +542,62 @@ function sendAway(v,bought){v.state='part';v.path=[[27,-12],[27,-2],[27+(Math.ra
 function lotStep(dt){lotClock-=dt;if(lotClock<0){lotClock=.4;syncLot()}
   nextVisit-=dt;if(nextVisit<0){nextVisit=R(9,20);invite()}
   const near=dist(me,LOT)<95;for(const s of SLOTS)if(s.m){s.m.visible=near;s.m.userData.tag.visible=dist(me,s)<22}
-  for(let i=visitors.length;i--;){const v=visitors[i];v.g.userData.name.visible=!mode&&dist(me,v.g.position)>2.4;
+  for(let i=visitors.length;i--;){const v=visitors[i];v.g.userData.name.visible=!mode&&!v.g.userData.speech&&dist(me,v.g.position)>2.4;
     if(v.state!='part'&&(!S.inv.includes(v.o)||v.o.kept))sendAway(v);
     if(v.state=='wait'){stride(v.g,0,false);v.g.rotation.y=Math.atan2(v.s.x-v.g.position.x,v.s.z-v.g.position.z);if(dist(me,v.g.position)<5)v.g.rotation.y=Math.atan2(me.x-v.g.position.x,me.z-v.g.position.z);
-      if(!(mode=='nego'&&neg.v===v))v.wait-=dt;
-      if(v.wait<0){const o=v.o,prix=askOf(o);if(prix<=v.max){S.inv.splice(S.inv.indexOf(o),1);S.cash+=prix;save();say(v.name+' a payé ton prix : '+o.name+' vendue '+eur(prix)+' !');sendAway(v,true)}else{say(v.name+' trouve ça trop cher et s’en va.');sendAway(v)}if(mode=='item'&&pick===o)show(null)}}
-    else{stride(v.g,clock+i);if(walkTo(v.g,v.path,v.state=='part'?2.6:3.4,dt)){if(v.state=='arrive'){v.state='wait';say('🔔 '+v.name+' regarde : '+v.o.name+' (ton parking)')}else{scene.remove(v.g);visitors.splice(i,1)}}}}
+      if(!(mode=='nego'&&neg.v===v)&&!(deal&&deal.v===v))v.wait-=dt;
+      if(v.wait<0){const o=v.o,prix=askOf(o);if(prix<=v.max){S.inv.splice(S.inv.indexOf(o),1);S.cash+=prix;save();say(v.name+' a payé ton prix : '+o.name+' vendue '+eur(prix)+' !');sendAway(v,true)}else{say(v.name+' trouve ça trop cher et s’en va.');sendAway(v)}sold(o)}}
+    else{stride(v.g,clock+i);if(walkTo(v.g,v.path,v.state=='part'?2.6:3.4,dt)){if(v.state=='arrive'){v.state='wait';if(!sellerOn())say('🔔 '+v.name+' regarde : '+v.o.name+' (ton parking)')}else{scene.remove(v.g);visitors.splice(i,1)}}}}
   for(let i=leaving.length;i--;)if(walkTo(leaving[i].g,leaving[i].path,9,dt)){scene.remove(leaving[i].g);leaving.splice(i,1)}
-  if(!drive&&!mode)for(const s of SLOTS){if(!s.o)continue;const dx=me.x-s.x,dz=me.z-s.z,a=1.75,b=CARS.some(c=>c[0]==s.o.name)?3:2;if(Math.abs(dx)<a&&Math.abs(dz)<b){if(Math.abs(dx)/a>Math.abs(dz)/b)me.x=s.x+a*(Math.sign(dx)||1);else me.z=s.z+b*(Math.sign(dz)||1)}}}
+  sellerStep(dt);
+  if(!drive&&!mode&&!indoor)for(const s of SLOTS){if(!s.o)continue;const dx=me.x-s.x,dz=me.z-s.z,a=1.75,b=CARS.some(c=>c[0]==s.o.name)?3:2;if(Math.abs(dx)<a&&Math.abs(dz)<b){if(Math.abs(dx)/a>Math.abs(dz)/b)me.x=s.x+a*(Math.sign(dx)||1);else me.z=s.z+b*(Math.sign(dz)||1)}}}
 const nearVisitor=()=>visitors.find(v=>v.state=='wait'&&dist(me,v.g.position)<3.2),nearItem=()=>{const s=SLOTS.filter(s=>s.o).sort((a,b)=>dist(me,a)-dist(me,b))[0];return s&&dist(me,s)<4.3?s.o:null};
 let pick=null;
-function lotAction(){const v=nearVisitor();if(v){dealWith(v);return true}const o=nearItem();if(o){openItem(S.inv.indexOf(o));return true}if(inLot(me,2)||dist(me,{x:27,z:-23})<4){msg='';show('garage');return true}return false}
-function lotTip(){const v=nearVisitor();if(v)return'E / Action : négocier avec '+v.name;const o=nearItem();if(o)return'E / Action : '+o.name+(o.kept?'':' · '+eur(askOf(o)));return inLot(me,2)||dist(me,{x:27,z:-23})<4?'E / Action : gérer ton parking':''}
+function lotAction(){const v=nearVisitor();if(v){dealWith(v);return true}if(nearSeller()){msg='';show('vendeur');return true}const o=nearItem();if(o){openItem(S.inv.indexOf(o));return true}if(inLot(me,2)||dist(me,{x:27,z:-23})<4){msg='';show('garage');return true}return false}
+function lotTip(){const v=nearVisitor();if(v)return'E / Action : négocier avec '+v.name;if(nearSeller())return'E / Action : parler à '+SELLERS[S.seller.k].name+', ton vendeur';const o=nearItem();if(o)return'E / Action : '+o.name+(o.kept?'':' · '+eur(askOf(o)));return inLot(me,2)||dist(me,{x:27,z:-23})<4?'E / Action : gérer ton parking':''}
 function dealWith(v){v.o.max=v.max;sell(S.inv.indexOf(v.o),v.name);neg.v=v;neg.log=[`<b>${v.name}</b> : Bonjour ! Vous affichez ${eur(askOf(v.o))}. Je vous en offre ${eur(neg.offer)}.`];render()}
 function openItem(i){pick=S.inv[i];msg='';show('item')}
 function setAsk(){const n=Math.round(+$('i_price').value);if(n>0){pick.ask=n;msg='Prix affiché : '+eur(n)+'.';save()}else msg='Écris un prix valable.';render()}
 function itemPanel(){const o=pick,i=S.inv.indexOf(o);if(i<0){mode='garage';return lotPanel()}const v=visitors.find(v=>v.o===o&&v.state=='wait');
-  return `<h2>${o.name}${o.stolen?' (volée)':''}</h2>${photo(o.name,col(o))}<p>Estimation : ${eur(o.value)}${o.stolen?', mais une voiture volée se vend bien moins cher':''}</p><p>${msg}</p>`+(o.kept?btn('Conduire',`driveOwn(${i})`)+btn('Remettre en vente',`keep(${i})`):`<label>Prix affiché aux clients (€)<input id="i_price" type="number" inputmode="numeric" min="1" value="${askOf(o)}"></label>${btn('Afficher ce prix','setAsk()')}${v?btn('Négocier avec '+v.name,'dealWith(visitors.find(v=>v.o===pick))'):''}${o.car?btn('Garder pour moi',`keep(${i})`):''}`)+(o.car&&!o.fixed&&!o.stolen?btn('Réparer '+eur(o.value*.08),`fix(${i})`,S.cash<o.value*.08):'')+btn('Tout le parking',"msg='';show('garage')")+btn('Fermer','show(null)')}
-function lotPanel(){const n=S.inv.length-SLOTS.length;return `<h2>Ton parking</h2><p>${msg||'Les clients viennent voir ce que tu exposes. Parle-leur pour négocier, sinon ils achètent seuls si ton prix leur va.'}</p>`+(S.inv.map((o,i)=>{const v=visitors.find(v=>v.o===o&&v.state=='wait');return `<div class="row"><span>${photo(o.name,col(o),'mini')} ${o.name}${o.stolen?' (volée)':''}<br><small>${o.kept?'Gardée pour toi':'Affiché : '+eur(askOf(o))}${v?' · '+v.name+' est là':''}</small></span>${btn(o.kept?'Ouvrir':'Prix et options',`openItem(${i})`)}</div>`}).join('')||'<p>Rien à exposer pour l’instant. Achète aux enchères !</p>')+(n>0?`<p>${n} en réserve, faute de place.</p>`:'')+btn('Fermer','show(null)')}
+  return `<h2>${o.name}${o.stolen?' (volée)':''}</h2>${photo(o.name,col(o))}<p>Estimation : ${eur(o.value)}${o.stolen?', mais une voiture volée se vend bien moins cher':''}</p><p>${msg}</p>`+(o.kept?btn('Conduire',`driveOwn(S.inv.indexOf(pick))`)+btn('Remettre en vente',`keep(S.inv.indexOf(pick))`):`<label>Prix affiché aux clients (€)<input id="i_price" type="number" inputmode="numeric" min="1" value="${askOf(o)}"></label>${btn('Afficher ce prix','setAsk()')}${v?btn('Négocier avec '+v.name,'dealWith(visitors.find(v=>v.o===pick))'):''}${o.car?btn('Garder pour moi',`keep(S.inv.indexOf(pick))`):''}`)+(o.car&&!o.fixed&&!o.stolen?btn('Réparer '+eur(o.value*.08),`fix(S.inv.indexOf(pick))`,S.cash<o.value*.08):'')+btn('Tout le parking',"msg='';show('garage')")+btn('Fermer','show(null)')}
+function lotPanel(){const n=S.inv.length-SLOTS.length;return `<h2>Ton parking</h2><p>${msg||'Les clients viennent voir ce que tu exposes. Parle-leur pour négocier, sinon ils achètent seuls si ton prix leur va.'}</p>`+(S.inv.map((o,i)=>{const v=visitors.find(v=>v.o===o&&v.state=='wait');return `<div class="row"><span>${photo(o.name,col(o),'mini')} ${o.name}${o.stolen?' (volée)':''}<br><small>${o.kept?'Gardée pour toi':'Affiché : '+eur(askOf(o))}${v?' · '+v.name+' est là':''}</small></span>${btn(o.kept?'Ouvrir':'Prix et options',`openItem(${i})`)}</div>`}).join('')||'<p>Rien à exposer pour l’instant. Achète aux enchères !</p>')+(n>0?`<p>${n} en réserve, faute de place.</p>`:'')+btn(S.seller?'🤝 Mon vendeur : '+SELLERS[S.seller.k].name:'🤝 Engager un vendeur',"msg='';show('vendeur')")+btn('Fermer','show(null)')}
+// vendeur salarié : il accueille les clients du parking et négocie à ta place contre une commission
+const SELLERS=[{name:'Léo',titre:'débutant',prix:10000,com:.05,force:[.8,.92],c:'#2a7de1'},{name:'Samira',titre:'pro de la vente',prix:40000,com:.08,force:[.88,.98],c:'#2f7d5b'},{name:'Maxence',titre:'as de la négociation',prix:100000,com:.1,force:[.95,1.04],c:'#6b2f8a'}];
+const POST={x:24.6,z:-12};let clerk=null,deal=null;
+const sellerOn=()=>S.seller&&!S.seller.pause;
+function speech(g,text){const old=g.userData.speech;if(old){g.remove(old);old.material.map.dispose();old.material.dispose();g.userData.speech=null}if(!text)return;const b=bubble(text);b.position.y=g===clerk?3.95:3.2;b.scale.set(3,.68,1);g.add(b);g.userData.speech=b}
+function dressClerk(){if(clerk){speech(clerk,'');scene.remove(clerk);clerk=null}deal=null;if(!S.seller)return;const s=SELLERS[S.seller.k];clerk=person(s.c,{pants:'#1b1e26'});clerk.add(fuse([[[.09,.3,.03],'#f4c20d',0,1.28,.17],[[.14,.08,.02],'#ffffff',.13,1.34,.175]]));clerk.add(clerk.userData.name=bubble('🤝 '+s.name));clerk.position.set(POST.x,0,POST.z);scene.add(clerk)}
+function hireSeller(k){const s=SELLERS[k];if(S.seller||S.cash<s.prix)return;S.cash-=s.prix;S.seller={k,min:.8,pause:false,ventes:0,total:0,com:0};save();dressClerk();msg=s.name+' est à son poste sur ton parking.';render()}
+function fireSeller(){msg=SELLERS[S.seller.k].name+' ne travaille plus pour toi.';endDeal();S.seller=null;save();dressClerk();render()}
+function pauseSeller(){S.seller.pause=!S.seller.pause;endDeal();save();render()}
+function sellerMin(m){S.seller.min=m;save();render()}
+function endDeal(){if(!deal)return;speech(deal.v.g,'');speech(clerk,'');deal=null}
+function sold(o){if(mode=='item'&&pick===o)show(null);else if(mode=='garage'||mode=='inside'||mode=='vendeur')render()}
+function sellerPanel(){const e=S.seller;if(!e)return`<h2>Engager un vendeur</h2><p>${eur(S.cash)}</p><p>${msg||'Il négocie avec les clients de ton parking à ta place et garde une commission sur chaque vente.'}</p>`+SELLERS.map((s,k)=>`<div class="row"><span><b>${s.name}</b>, ${s.titre}<br><small>Commission : ${s.com*100} % par vente</small></span>${btn('Engager '+eur(s.prix),`hireSeller(${k})`,S.cash<s.prix)}</div>`).join('')+btn('Fermer','show(null)');
+  const s=SELLERS[e.k];return`<h2>${s.name}, ${s.titre}</h2><p>${msg||(e.pause?'En pause : tu négocies toi-même.':'Au travail sur ton parking.')}</p><p>Ventes : <b>${e.ventes}</b><br>Gagné pour toi : <b>${eur(e.total)}</b><br>Commissions versées (${s.com*100} %) : ${eur(e.com)}</p><p>Prix minimum accepté, en % de ton prix affiché :</p>`+[.7,.8,.9,1].map(m=>btn((e.min==m?'✓ ':'')+Math.round(m*100)+' %',`msg='';sellerMin(${m})`)).join('')+`<p><small>Plus c’est bas, plus ça se vend. Mets « Garder pour moi » sur ce qui n’est pas à vendre.</small></p>`+btn(e.pause?'Reprendre le travail':'Mettre en pause',"msg='';pauseSeller()")+btn('Renvoyer','fireSeller()')+btn('Fermer','show(null)')}
+// la discussion se joue en quatre répliques, puis la vente se fait ou non
+function talkDeal(){const {v}=deal,s=SELLERS[S.seller.k],ask=askOf(v.o),n=deal.step++;
+  if(!n){deal.prix=Math.min(ask,r50(v.max*R(...s.force)));deal.low=Math.min(deal.prix,r50(v.max*.75));speech(clerk,short(ask)+', une affaire !')}
+  else if(n==1)speech(v.g,short(deal.low)+', pas plus.');
+  else if(n==2)speech(clerk,'Disons '+short(Math.max(deal.prix,(ask+deal.prix)/2))+' ?');
+  else if(n==3){deal.ok=deal.prix>=ask*S.seller.min;speech(v.g,deal.ok?'D’accord : '+short(deal.prix)+' !':short(deal.prix)+' maximum…');if(!deal.ok)speech(clerk,'C’est trop bas, désolé.')}
+  else{const {prix,ok}=deal,o=v.o;endDeal();if(!ok){sendAway(v);return}
+    const com=Math.round(prix*s.com),e=S.seller;S.inv.splice(S.inv.indexOf(o),1);S.cash+=prix-com;e.ventes++;e.total+=prix-com;e.com+=com;save();say(`🤝 ${s.name} a vendu : ${o.name}, ${eur(prix)} (commission ${eur(com)})`);sendAway(v,true);sold(o)}}
+function sellerStep(dt){if(!clerk)return;const mine=v=>mode=='nego'&&neg.v===v;
+  clerk.visible=dist(me,LOT)<95;clerk.userData.name.visible=!mode&&!deal&&dist(me,clerk.position)>2.4;
+  if(deal&&(deal.v.state!='wait'||mine(deal.v)))endDeal();
+  if(!deal&&sellerOn()){const v=visitors.find(v=>v.state=='wait'&&!mine(v));if(v)deal={v,step:0,t:0}}
+  const p=clerk.position,to=deal?{x:deal.v.g.position.x+(deal.v.g.position.x>30?-1.3:1.3),z:deal.v.g.position.z}:POST;
+  if(dist(p,to)>.4){stride(clerk,clock);walkTo(clerk,[[to.x,to.z]],3.6,dt);return}
+  stride(clerk,0,false);const face=deal?deal.v.g.position:me;clerk.rotation.y=Math.atan2(face.x-p.x,face.z-p.z);
+  if(deal){deal.v.g.rotation.y=Math.atan2(p.x-deal.v.g.position.x,p.z-deal.v.g.position.z);deal.t-=dt;if(deal.t<=0){deal.t=1.9;talkDeal()}}}
+const nearSeller=()=>clerk&&dist(me,clerk.position)<2.6;
+dressClerk();
 syncLot();
 scene.children.forEach(m=>{const q=m.geometry&&m.geometry.parameters;if(q&&q.depth>=6&&q.height<=1&&m.position.y<1)m.castShadow=false});
 walkers.forEach(spawn);
 newLot();let last=0,clock=0;
-function loop(t){requestAnimationFrame(loop);watchSpeed(t-last);const dt=Math.min((t-last)/1000,.05);last=t;clock+=dt;water.map.offset.set(Math.sin(clock*.25)*.12,clock*.02);if(indoor){inStep(dt);return}
+function loop(t){requestAnimationFrame(loop);watchSpeed(t-last);const dt=Math.min((t-last)/1000,.05);last=t;clock+=dt;water.map.offset.set(Math.sin(clock*.25)*.12,clock*.02);if(indoor){if(sellerOn())lotStep(dt);inStep(dt);return}
 lotStep(dt);
 const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
 const boost=running||keys.ShiftLeft||keys.ShiftRight;
