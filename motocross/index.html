@@ -314,7 +314,7 @@ function carUpdate(X,dt){const cs=X.cs;if(!cs||X.wreck)return;
   const yr=wrap(B.yaw-(X.lyaw??B.yaw))/Math.max(dt,1e-4);X.lyaw=B.yaw;const latG=Math.min(3.5,Math.abs(yr*sp)/9.81);
   if(sp>3&&(B.gc[0]||B.gc[1]))cs.tyre=Math.max(0,cs.tyre-dt*(.00085+.0011*latG+((k.down||k.fb)&&sp>8?.0011:0))*(onDirt(B.p.x,B.p.z)?1:1.6));
   if(k.up&&cs.fuel>0)cs.fuel=Math.max(0,cs.fuel-dt*.0027*(vb===VEH.gt||X.veh==='gt'||X.vk==='gt'?.85:vb===VEH.lm||X.veh==='lm'||X.vk==='lm'?.9:1));
-  const tg=.72+.28*Math.sqrt(cs.tyre);
+  const tg=.8+.2*Math.sqrt(cs.tyre);
   vp.gm=(vb.gm||1)*tg*(cs.fw?.86:1)*(cs.wh?.62:1)*(1-.22*cs.body);vp.df=(vb.df||0)*(cs.rw?.45:1)*(cs.fw?.8:1)*(1-.3*cs.body);vp.drag=vb.drag*(1+cs.body*.35+cs.lost*.03);
   const pw=cs.fuel>0?1:.12;vp.powK=vb.powK*pw*(cs.wh?.35:1)*(1-.2*cs.body);
   if(cs.pull&&sp>4&&(B.gc[0]||B.gc[1])&&B.crash<=0)B.yaw+=cs.pull*.09*Math.min(1,sp/40)*dt;
@@ -1378,7 +1378,7 @@ function step(B,keys,h){
     nA.normalize();t.copy(fH).addScaledVector(nA,-fH.dot(nA)).normalize();s.crossVectors(nA,t);
     const vt=B.v.dot(t),vl=B.v.dot(s),off=!onDirt(B.p.x,B.p.z);
     const mu=(off?LV.muG:LV.mu)*(vp.gm||1),Nf=B.N[0],Nr=B.N[1],Nt=Nf+Nr,cap=Math.abs(vt)*m/h*.5,sgn=Math.sign(vt);
-    F.addScaledVector(s,clamp(-vl*m*(vp.lk||7),-mu*Nt*(ctl?1:.6),mu*Nt*(ctl?1:.6)));
+    const lg=mu*Nt*(ctl?1:.6)*(vp.lk?1.25:1);F.addScaledVector(s,clamp(-vl*m*(vp.lk||7),-lg,lg));
     let lon=0;
     const Nd=vp.awd?Nt:Nr;
     if(Nd>0&&ctl){const d=Math.min(keys.up*Math.min(vp.pow,vp.powK/Math.max(Math.abs(vt),1)),mu*Nd);lon+=d;tq+=d*.3*vp.wt;
@@ -1390,7 +1390,9 @@ function step(B,keys,h){
     tq-=B.w*650*vp.ir;
     if(ctl)tq+=(keys.down-keys.up)*120*vp.ir;
     const sp=Math.abs(vt);B.vt=vt;
-    B.yaw+=B.steer*ctl*vp.steer*Math.min(1,sp/3)/(1+sp*vp.steerD)*h*(vt<-.5?-1:1);
+    let yr=B.steer*ctl*vp.steer*Math.min(1,sp/3)/(1+sp*vp.steerD)*(vt<-.5?-1:1);
+    if(vp.lk&&sp>8){const ym=lg/m*.92/sp;yr=clamp(yr,-ym,ym)}// voitures de circuit : on ne tourne pas plus vite que l'adhérence ne le permet (pas de glisse)
+    B.yaw+=yr*h;
   }else{
     if(B.wasG)B.hold=keys.up;if(!keys.up)B.hold=0;
     if(ctl)tq+=(keys.down-(B.hold?0:keys.up))*vp.air;
