@@ -304,7 +304,7 @@ function genCircuit(){
     CIRCS[ti]=C}
   CIRC=CIRCS[ti];
   const LM=SET.len||1;
-  return{mode:'circuit',n:ti,d:.6,th,real:10,START:0,FIN:0,Z1:0,w:CIRC.W,mu:1.75,muG:.62,tolB:1.1,tolF:-.9,tolT:.5,jumps:[],wh:[],CPS:[],crowd:0,a:[0,0,0],f:[0,0,0],ph:[0,0,0,0],slope:0,und:0,laps:{1:3,2:5,5:8,10:12}[LM]||3,track:tk}}
+  return{mode:'circuit',n:ti,d:.6,th,real:10,START:0,FIN:0,Z1:0,w:CIRC.W,mu:1.75,muG:.85,tolB:1.1,tolF:-.9,tolT:.5,jumps:[],wh:[],CPS:[],crowd:0,a:[0,0,0],f:[0,0,0],ph:[0,0,0,0],slope:0,und:0,laps:{1:3,2:5,5:8,10:12}[LM]||3,track:tk}}
 function cProf(VT,v){const C=CIRC,gm=v.gm||1,key=VT+'|'+v.steerD+'|'+gm+'|'+v.df;if(C.prof[key])return C.prof[key];const P=C.P,N=C.N,mu=1.75*.86*gm*(window.__MUF||.8),g=9.81,vm=new Float32Array(N),df=v.df||0;
   for(let i=0;i<N;i++){let k=0;for(let j=-4;j<=4;j++)k=Math.max(k,Math.abs(C.rk[(i+j+N)%N]));const den=k-mu*df*(window.__DFF??.5)/v.m;const vg=den>1e-5?Math.sqrt(mu*g/den):VT;const vs=(-1+Math.sqrt(1+4*v.steerD*v.steer*.92/Math.max(k,1e-5)))/(2*v.steerD);vm[i]=Math.min(VT,vg,vs)}
   for(let pass=0;pass<2;pass++)for(let i=N-1;i>=0;i--){const nx=vm[(i+1)%N],ab=mu*(g+df*nx*nx/v.m)*.62;vm[i]=Math.min(vm[i],Math.sqrt(nx*nx+2*ab*C.ds))}
@@ -326,7 +326,7 @@ function carUpdate(X,dt){const cs=X.cs;if(!cs||X.wreck)return;
   const pw=cs.fuel>0?1:.12;vp.powK=vb.powK*pw*(cs.wh?.35:1)*(1-.2*cs.body);
   if(cs.pull&&sp>4&&(B.gc[0]||B.gc[1])&&B.crash<=0)B.yaw+=cs.pull*.09*Math.min(1,sp/40)*dt;
   if(cs.body>.3&&Math.random()<(cs.body-.25)*dt*28){_a.copy(B.p).addScaledVector(fH.set(Math.sin(B.yaw),0,Math.cos(B.yaw)),-1.2);_a.y+=.5;const gr=cs.body>.7?.12:.35;puff(_a,B.v.x*.25+(Math.random()-.5),1.2+Math.random(),B.v.z*.25+(Math.random()-.5),1.4+cs.body,1+cs.body*1.4,gr,gr,gr)}vp.pow=vb.pow*(cs.fuel>0?1:.3);vp.steer=vb.steer*(cs.fw?.86:1);
-  if(MODE==='circuit'&&(B.gc[0]||B.gc[1])&&!onDirt(B.p.x,B.p.z)&&sp>8){const f=Math.exp(-dt*(.5+sp*.008));B.v.x*=f;B.v.z*=f}
+  if(MODE==='circuit'&&(B.gc[0]||B.gc[1])&&!onDirt(B.p.x,B.p.z)&&sp>8){const f=Math.exp(-dt*(.22+sp*.0035));B.v.x*=f;B.v.z*=f}
   if(pitLim(B.p.x,B.p.z)&&sp>22.2){const f=22.2/sp;B.v.x*=f;B.v.z*=f}
   if(!X.isBot&&!X.done){const w=cs.warn;
     if(cs.tyre<.3&&!w.t){w.t=1;say(X,'Pneus usés','Passe au stand pour des pneus neufs',2.5);com(['Les pneus de {p} sont à bout, il faut rentrer au stand !'],{p:pn(X)},1)}
