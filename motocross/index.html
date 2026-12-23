@@ -43,6 +43,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0e1013;color:#fff;fon
 .duo #home{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #home:hover{background:rgba(10,12,16,.85)}
 #setb{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:calc(50% - 112px);width:46px;height:44px;margin:0;padding:0;font-size:24px;line-height:1;pointer-events:auto;background:rgba(10,12,16,.62);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px}
+.duo #setb,.duo #camb{display:none}
+#camb{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:calc(50% - 166px);width:46px;height:44px;margin:0;padding:0;font-size:22px;line-height:1;pointer-events:auto;background:rgba(10,12,16,.62);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px}
 .duo #setb{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #setNote{font-size:14px;opacity:.75;margin:4px 0 0}
 #tools{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(122px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;pointer-events:auto;width:210px}
@@ -108,6 +110,7 @@ details summary{cursor:pointer;font:600 17px "Barlow Condensed",system-ui,sans-s
   </div>
   <button id="home" type="button" hidden>Accueil</button>
   <button id="setb" type="button" hidden title="Paramètres (touche I)" aria-label="Paramètres">⚙</button>
+  <button id="camb" type="button" hidden title="Caméra (touche C)" aria-label="Changer de caméra">🎥</button>
   <div id="tools" hidden>
     <button id="tVeh" type="button">Véhicule : Moto (X)</button>
     <div class="tg"><button id="tSm" type="button" aria-label="Tremplin plus petit">−</button><span id="tSize">Moyen</span><button id="tSp" type="button" aria-label="Tremplin plus grand">+</button></div>
@@ -319,6 +322,7 @@ function carUpdate(X,dt){const cs=X.cs;if(!cs||X.wreck)return;
   const pw=cs.fuel>0?1:.12;vp.powK=vb.powK*pw*(cs.wh?.35:1)*(1-.2*cs.body);
   if(cs.pull&&sp>4&&(B.gc[0]||B.gc[1])&&B.crash<=0)B.yaw+=cs.pull*.09*Math.min(1,sp/40)*dt;
   if(cs.body>.3&&Math.random()<(cs.body-.25)*dt*28){_a.copy(B.p).addScaledVector(fH.set(Math.sin(B.yaw),0,Math.cos(B.yaw)),-1.2);_a.y+=.5;const gr=cs.body>.7?.12:.35;puff(_a,B.v.x*.25+(Math.random()-.5),1.2+Math.random(),B.v.z*.25+(Math.random()-.5),1.4+cs.body,1+cs.body*1.4,gr,gr,gr)}vp.pow=vb.pow*(cs.fuel>0?1:.3);vp.steer=vb.steer*(cs.fw?.86:1);
+  if(MODE==='circuit'&&(B.gc[0]||B.gc[1])&&!onDirt(B.p.x,B.p.z)&&sp>8){const f=Math.exp(-dt*(.5+sp*.008));B.v.x*=f;B.v.z*=f}
   if(pitLim(B.p.x,B.p.z)&&sp>22.2){const f=22.2/sp;B.v.x*=f;B.v.z*=f}
   if(!X.isBot&&!X.done){const w=cs.warn;
     if(cs.tyre<.3&&!w.t){w.t=1;say(X,'Pneus usés','Passe au stand pour des pneus neufs',2.5);com(['Les pneus de {p} sont à bout, il faut rentrer au stand !'],{p:pn(X)},1)}
@@ -1500,7 +1504,7 @@ $('bMenu').onclick=()=>mainMenu();
 $('bResume').onclick=()=>{$('menu').hidden=true;state='ride'};
 $('bQuit').onclick=()=>mainMenu();
 $('home').onclick=()=>{$('home').blur();inRaceSet=false;$('setNote').hidden=true;$('setX').hidden=true;$('bSetOk').textContent='OK';mainMenu()};
-function mainMenu(){$('home').hidden=true;$('setb').hidden=true;inRaceSet=false;$('setNote').hidden=true;$('setX').hidden=true;$('bSetOk').textContent='OK';$('tools').hidden=true;vehSeg();showMenu('Motocross 3D','120 niveaux de plus en plus réalistes, des courses contre des adversaires, ou un monde ouvert où construire ses tremplins et changer de véhicule. Seul ou à deux en écran partagé.')}
+function mainMenu(){$('home').hidden=true;$('setb').hidden=true;$('camb').hidden=true;inRaceSet=false;$('setNote').hidden=true;$('setX').hidden=true;$('bSetOk').textContent='OK';$('tools').hidden=true;vehSeg();showMenu('Motocross 3D','120 niveaux de plus en plus réalistes, des courses contre des adversaires, ou un monde ouvert où construire ses tremplins et changer de véhicule. Seul ou à deux en écran partagé.')}
 
 function buildWorld(kind,n){
   const key=kind+n+(kind!=='free'&&(SET.veh==='velo'||SET.veh==='skate')?'s':'')+(kind!=='free'?'L'+SET.len:'');if(key===builtKey)return;builtKey=key;
@@ -1521,7 +1525,7 @@ function start(){
   document.body.classList.toggle('duo',duo);document.body.classList.toggle('free',MODE==='free');document.body.classList.toggle('circ',MODE==='circuit');PL[1].el.hidden=!duo;PL[1].M.g.visible=duo;
   audioInit();if(AC&&AC.state==='suspended')AC.resume();
   for(const Pl of PL){if(!Pl.E)Pl.E=engine();if(Pl.E)Pl.E.mst.gain.value=(Pl.i&&!duo)?0:VOL}
-  $('help').hidden=duo;$('home').hidden=false;$('setb').hidden=false;time=0;state='ride';lead=-1;COM.last=-99;ORDER=[];
+  $('help').hidden=duo;$('home').hidden=false;$('setb').hidden=false;$('camb').hidden=false;time=0;state='ride';lead=-1;COM.last=-99;ORDER=[];
   $('tools').hidden=MODE!=='free';toolUI();
   $('help').textContent=MODE==='free'?'W/↑ gaz · S/↓ frein · Espace frein avant · A/D virage · T poser un tremplin · G/H taille · J type · U effacer · X véhicule · C caméra · R retour · I paramètres · Échap pause':'W/↑ gaz · S/↓ frein arrière · Espace frein avant · A/D virage · C caméra · R checkpoint · V voix · M son · I paramètres · Échap pause';
   for(const Pl of PL){if(cur.kind==='f1'){Pl.veh='';Pl.sty=SET.pcar==='lm'?null:SET.pcar}setVehicle(Pl,cur.kind==='f1'?(SET.cls==='gt'&&SET.pcar==='lm'?'lm':SET.cls):SET.veh);for(const k in Pl.keys)Pl.keys[k]=0;Pl.figK=0;Pl.B.rev=0;crewEnd(Pl);Pl.wreck=null;Pl.svc=0;Pl.svc0=0;Pl.lostWheelT=0;Pl.dnf=false}
@@ -1599,7 +1603,7 @@ addEventListener('blur',()=>{for(const Pl of PL)for(const k in Pl.keys)Pl.keys[k
 for(const el of document.querySelectorAll('#touch span')){const k=el.dataset.k;
   el.addEventListener('pointerdown',e=>{e.preventDefault();PL[0].keys[k]=1});
   for(const ev of['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>PL[0].keys[k]=0)}
-canvas.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches)PL[0].camMode=(PL[0].camMode+1)%3});
+$('camb').onclick=()=>{PL[0].camMode=(PL[0].camMode+1)%3;$('camb').blur()};
 
 let VW=1,VH=1;
 function resize(){VW=innerWidth;VH=innerHeight;renderer.setSize(VW,VH,false);
