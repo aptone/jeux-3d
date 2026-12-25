@@ -45,11 +45,42 @@ button:hover{background:#5a3f18}
 .ebar{position:absolute;width:70px;height:7px;background:rgba(0,0,0,.55);border-radius:4px;overflow:hidden;transform:translate(-50%,-50%);display:none}.ebar i{display:block;height:100%;background:#d9534f}
 #pause{position:fixed;inset:0;display:none;place-items:center;font-size:42px;color:#e9c46a;background:rgba(0,0,0,.35);z-index:3;pointer-events:none}
 #weather{opacity:.85}
+#tc{position:fixed;inset:0;pointer-events:none;z-index:2;display:none;font-family:Georgia,serif}
+body.touch #tc{display:block}
+.tb{position:absolute;pointer-events:auto;width:68px;height:68px;border-radius:50%;background:rgba(14,22,30,.5);border:2px solid rgba(244,234,210,.45);color:#f4ead2;
+  font:bold 13px Georgia,serif;display:grid;place-items:center;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;line-height:1.1}
+.tb.on{background:rgba(233,196,106,.55)}.tb.big{width:84px;height:84px;font-size:15px}.tb.sm{width:46px;height:46px;font-size:18px}
+#tc .helm,#tc .walk{display:none}body.m-helm #tc .helm,body.m-walk #tc .walk{display:grid}
+#joyb{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid rgba(244,234,210,.35);background:rgba(14,22,30,.25);display:none}
+#joyk{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(244,234,210,.45)}
+#portrait{position:fixed;left:0;right:0;top:40%;text-align:center;font-size:18px;z-index:6;display:none;pointer-events:none;background:rgba(0,0,0,.6);padding:10px}
+body.touch #keys{display:none}
+body.touch #tl{transform:scale(.72);transform-origin:top left;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left))}
+body.touch #tr{top:max(6px,env(safe-area-inset-top));right:max(64px,env(safe-area-inset-right))}body.touch #mini{width:104px;height:104px}
+body.touch #bc{transform:translateX(-50%) scale(.75);transform-origin:bottom center;bottom:6px}
+body.touch #hint{bottom:auto;top:62%;font-size:16px}body.touch #msg{font-size:18px;top:18%}
+body.touch #pause{pointer-events:auto}
+body.touch #shop{max-height:92vh;overflow-y:auto}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.6);display:none}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
+<div id="tc">
+  <div id="joyb"><div id="joyk"></div></div>
+  <div class="tb sm" id="tPause" style="top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))">II</div>
+  <div class="tb sm" id="tFull" style="top:calc(max(8px,env(safe-area-inset-top)) + 54px);right:max(8px,env(safe-area-inset-right))">⛶</div>
+  <div class="tb big helm" id="tPort" style="right:116px;bottom:28px">Bâbord</div>
+  <div class="tb big helm" id="tStar" style="right:22px;bottom:28px">Tribord</div>
+  <div class="tb sm helm" id="tRp" style="right:214px;bottom:86px">+</div>
+  <div class="tb sm helm" id="tRm" style="right:214px;bottom:26px">−</div>
+  <div class="tb helm" id="tView" style="right:22px;bottom:128px">Vue</div>
+  <div class="tb big walk" id="tSword" style="right:22px;bottom:28px">Épée</div>
+  <div class="tb walk" id="tBlock" style="right:124px;bottom:30px">Parer</div>
+  <div class="tb walk" id="tJump" style="right:26px;bottom:128px">Saut</div>
+  <div class="tb" id="tAct" style="right:124px;bottom:130px">Action</div>
+</div>
+<div id="portrait">Tourne ton téléphone à l'horizontale pour mieux jouer</div>
 <div id="hud">
   <div id="tl" class="panel">
     <div class="row"><span class="lbl">Vitesse</span><span class="lbl">Voilure</span></div>
@@ -79,6 +110,7 @@ button:hover{background:#5a3f18}
   <h1>L'Écume et la Poudre</h1>
   <p>Capitaine, tu es à la barre de ton navire. La Mer des Brumes cache six trésors gardés par des forbans sur ses îles, et des frégates rivales rôdent. Lis le vent, envoie des bordées, saute à l'abordage, puis débarque et fouille les îles, l'épée à la main.</p>
   <div id="btns"><button id="start">Lever l'ancre</button> <button id="newg" style="display:none">Nouvelle partie</button></div>
+  <p id="touchHelp" style="display:none" class="lbl">Sur téléphone : joystick à gauche pour marcher (ou barrer et régler la voile à la barre), glisse le doigt à droite pour regarder, boutons à droite pour tirer, frapper, parer, sauter. « Action » prend la barre, ouvre les coffres, fait monter à bord.</p>
   <details><summary>Voir les commandes</summary>
   <table>
     <tr><td colspan="2" style="text-align:center;color:#f4ead2">À la barre</td></tr>
@@ -101,6 +133,8 @@ button:hover{background:#5a3f18}
 </div></div>
 <script>
 'use strict';
+const TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+const joy={x:0,y:0,m:0};
 // ---------- utilitaires ----------
 const TAU=Math.PI*2, clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 function wrapA(a){while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a;}
@@ -113,7 +147,7 @@ function fbm(x,y){return vnoise(x,y)*0.55+vnoise(x*2.1,y*2.1)*0.28+vnoise(x*4.3,
 // ---------- scène ----------
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,TOUCH?1.25:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const FOG=new THREE.Color(0xa9c3d3);
@@ -123,7 +157,7 @@ const camera=new THREE.PerspectiveCamera(65,1,0.3,5000);
 const SUN=new THREE.Vector3(0.45,0.55,-0.7).normalize();
 const hemi=new THREE.HemisphereLight(0xcfe3f0,0x4a5a50,0.65);scene.add(hemi);
 const sunL=new THREE.DirectionalLight(0xfff1d6,1.05);
-sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
+sunL.castShadow=true;sunL.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048);
 Object.assign(sunL.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:400});
 sunL.shadow.bias=-0.0008;
 scene.add(sunL,sunL.target);
@@ -144,7 +178,7 @@ scene.add(sky);
 const WAVES=[[0.3,64,0.55],[1.15,37,0.34],[-0.65,23,0.2],[2.4,95,0.45],[0.85,13,0.07],[-1.6,17,0.09]].map(([a,l,A])=>{const k=TAU/l;return {dx:Math.cos(a),dz:Math.sin(a),k,A,w:Math.sqrt(9.81*k)};});
 let AMP=1;function waveH(x,z,t){let h=0;for(const W of WAVES)h+=W.A*Math.sin(W.k*(W.dx*x+W.dz*z)-W.w*t);return h*AMP;}
 const oceanU={uTime:{value:0},uW:{value:WAVES.map(W=>new THREE.Vector4(W.dx,W.dz,W.k,W.A))},uSun:{value:SUN},uFog:{value:FOG},uFogR:{value:new THREE.Vector2(180,1500)},uAmp:{value:1},uOff:{value:0},uStorm:{value:0}};
-const oceanGeo=new THREE.PlaneGeometry(1400,1400,320,320);oceanGeo.rotateX(-Math.PI/2);
+const oceanGeo=new THREE.PlaneGeometry(1400,1400,TOUCH?190:320,TOUCH?190:320);oceanGeo.rotateX(-Math.PI/2);
 const ocean=new THREE.Mesh(oceanGeo,new THREE.ShaderMaterial({uniforms:oceanU,
   vertexShader:`uniform float uTime,uAmp,uOff;uniform vec4 uW[6];varying vec3 vP;varying vec3 vN;
   void main(){vec4 wp=modelMatrix*vec4(position,1.);float h=0.,dx=0.,dz=0.;
@@ -476,9 +510,9 @@ function updPerson(dt){let hint='';
   if(pl.hp<=0){const lost=Math.floor(P.gold*0.2);P.gold-=lost;pl.hp=100;attach(P,0,-8.6);pl.yaw=0;pl.pitch=0;say(`Assommé ! Ton équipage te ramène à bord (−${lost} pièces)`,4);return '';}
   pl.regenT-=dt;if(pl.regenT<=0)pl.hp=Math.min(100,pl.hp+dt*4);
   pl.block=(pl.mblock||k('KeyC'))&&pl.mode==='walk'&&!pl.swim&&pl.swing<=0;
-  const run=k('ShiftLeft','ShiftRight')&&!pl.block;let mx=0,mz=0;
-  if(pl.mode==='walk'){if(k('KeyW','ArrowUp'))mz+=1;if(k('KeyS','ArrowDown'))mz-=1;if(k('KeyA','ArrowLeft'))mx+=1;if(k('KeyD','ArrowRight'))mx-=1;}
-  const len=Math.hypot(mx,mz);if(len>0){mx/=len;mz/=len;}
+  const run=(k('ShiftLeft','ShiftRight')||joy.m>0.93)&&!pl.block;let mx=0,mz=0;
+  if(pl.mode==='walk'){if(k('KeyW','ArrowUp'))mz+=1;if(k('KeyS','ArrowDown'))mz-=1;if(k('KeyA','ArrowLeft'))mx+=1;if(k('KeyD','ArrowRight'))mx-=1;mz+=joy.y;mx-=joy.x;}
+  const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len;}
   const jump=keys['Space']&&pl.jumpOk;pl.jumpOk=!keys['Space'];
   const c=Math.cos(pl.yaw),sn=Math.sin(pl.yaw);
   if(pl.plat){const sh=pl.plat;
@@ -538,7 +572,7 @@ const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(!started)return;
   if(e.code==='Space')e.preventDefault();
   if(shopOpen){if(e.code==='KeyT'||e.code==='Escape')closeShop();const n=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);if(n>=0)buy(['rep','sail','guns','hull','powder'][n]);return;}
-  if(e.code==='KeyP'){paused=!paused;$('pause').style.display=paused?'grid':'none';if(AC)paused?AC.suspend():AC.resume();return;}
+  if(e.code==='KeyP'){togglePause();return;}
   if(paused)return;
   if(e.code==='KeyT'&&!e.repeat)action();
   if(pl.mode==='helm'&&e.code==='KeyQ')fire(1);
@@ -564,7 +598,9 @@ function camSide(){// côté vers lequel regarde la caméra par rapport au navir
 
 // ---------- HUD ----------
 let msgT=0;
-function say(t,d){$('msg').textContent=t;$('msg').style.opacity=1;msgT=d||3.5;}
+function touchTxt(t){return TOUCH?t.replace(/\bT : /g,'Action : ').replace(/Espace : /g,'Saut : ').replace(/V : vue/g,'Vue :').replace('(Z)','(joystick vers le haut)'):t;}
+function togglePause(){paused=!paused;$('pause').style.display=paused?'grid':'none';$('pause').textContent=TOUCH?'Pause — touche l\'écran pour reprendre':'Pause — P pour reprendre';if(AC)paused?AC.suspend():AC.resume();}
+function say(t,d){$('msg').textContent=touchTxt(t);$('msg').style.opacity=1;msgT=d||3.5;}
 let shake=0;
 function fire(side){if(P.dead||pl.mode!=='helm')return;const i=side>0?0:1;if(P.rel[i]<1){say('Les canons rechargent…',1);return;}P.rel[i]=0;
   fireBroadside(P.ship,P.x,P.z,P.psi,P.v,side,P.range,'p');shake=Math.max(shake,0.35);}
@@ -582,11 +618,12 @@ const COST=[150,300,550];let shopOpen=false;
 function openShop(){shopOpen=true;document.exitPointerLock&&document.exitPointerLock();renderShop();$('shop').style.display='block';}
 function closeShop(){shopOpen=false;$('shop').style.display='none';canvas.focus();}
 function renderShop(){const need=Math.ceil(P.max-P.hull),rc=need*2;
-  let h=`<h2>Chantier naval de Port-Refuge</h2><div class="lbl">Tu as <b>${P.gold}</b> pièces · touches 1 à 5 · T ou Échap pour partir</div>`;
+  let h=`<h2>Chantier naval de Port-Refuge</h2><div class="lbl">Tu as <b>${P.gold}</b> pièces ${TOUCH?'':' · touches 1 à 5 · T ou Échap pour partir'}</div>`;
   h+=`<div class="it"><div><b>1. Réparer la coque</b><small>${need>0?need+' points à réparer, 2 pièces par point':'La coque est intacte'}</small></div><button data-a="rep" ${need>0&&P.gold>=2?'':'disabled'}>${need>0?Math.min(rc,P.gold-(P.gold%2))+' pièces':'—'}</button></div>`;
   UPS.forEach(([k,n,d],i)=>{const lv=UP[k],c=COST[lv];h+=`<div class="it"><div><b>${i+2}. ${n}</b> ${'★'.repeat(lv)}${'☆'.repeat(3-lv)}<small>${d}</small></div><button data-a="${k}" ${lv<3&&P.gold>=c?'':'disabled'}>${lv<3?c+' pièces':'Maximum'}</button></div>`;});
+  h+=`<div style="text-align:center;margin-top:10px"><button data-a="close">Fermer</button></div>`;
   $('shop').innerHTML=h;$('shop').querySelectorAll('button').forEach(b=>b.onclick=()=>buy(b.dataset.a));}
-function buy(a){if(a==='rep'){const need=Math.ceil(P.max-P.hull);const pts=Math.min(need,Math.floor(P.gold/2));if(pts<=0)return;P.gold-=pts*2;P.hull=Math.min(P.max,P.hull+pts);crack(P.x,P.z);}
+function buy(a){if(a==='close'){closeShop();return;}if(a==='rep'){const need=Math.ceil(P.max-P.hull);const pts=Math.min(need,Math.floor(P.gold/2));if(pts<=0)return;P.gold-=pts*2;P.hull=Math.min(P.max,P.hull+pts);crack(P.x,P.z);}
   else{const lv=UP[a];if(lv>=3||P.gold<COST[lv])return;P.gold-=COST[lv];UP[a]++;if(a==='hull'){P.max=100+30*UP.hull;P.hull+=30;}chime();}
   save();renderShop();}
 const keysEl=$('keys');
@@ -678,8 +715,8 @@ function relWind(psi){const from=wind.a+Math.PI;return wrapA(from-psi);}
 function updPlayer(dt){if(P.dead){P.sink+=dt*1.5;shipPose(P.ship,P.x,P.z,P.psi,0.4,P.sink,dt);return;}
   P.ship.g.userData.wheel.rotation.z=lerp(P.ship.g.userData.wheel.rotation.z,P.rud*2.5,dt*4);
   if(pl.mode==='helm'){
-    const up=k('KeyW','ArrowUp'),dn=k('KeyS','ArrowDown');if(up)P.sail=clamp(P.sail+dt*0.45,0,1);if(dn)P.sail=clamp(P.sail-dt*0.6,0,1);
-    const L=k('KeyA','ArrowLeft'),R=k('KeyD','ArrowRight');const tr=(L?1:0)-(R?1:0);P.rud=lerp(P.rud,tr,1-Math.exp(-dt*3));
+    const up=k('KeyW','ArrowUp')||joy.y>0.5,dn=k('KeyS','ArrowDown')||joy.y<-0.5;if(up)P.sail=clamp(P.sail+dt*0.45,0,1);if(dn)P.sail=clamp(P.sail-dt*0.6,0,1);
+    const L=k('KeyA','ArrowLeft'),R=k('KeyD','ArrowRight');const tr=clamp((L?1:0)-(R?1:0)-(Math.abs(joy.x)>0.15?joy.x*1.2:0),-1,1);P.rud=lerp(P.rud,tr,1-Math.exp(-dt*3));
     if(k('KeyR'))P.range=clamp(P.range+dt*60,40,320);if(k('KeyF'))P.range=clamp(P.range-dt*60,40,320);}
   else P.rud=lerp(P.rud,0,dt);
   const rel=relWind(P.psi);const eff=sailEff(rel);const dmg=0.6+0.4*P.hull/P.max;
@@ -771,14 +808,41 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-last)/1000
     $('gold').textContent=P.gold;$('tres').textContent=treasures+'/'+CHESTS.length;$('wind').textContent=(wind.s*1.944).toFixed(0)+' nds';$('pos').textContent=pointOfSail(rel);
     $('gl').firstChild.style.width=P.rel[0]*100+'%';$('gr').firstChild.style.width=P.rel[1]*100+'%';$('range').textContent=Math.round(P.range)+' m';
     $('bc').style.display=pl.mode==='helm'?'flex':'none';$('hpbar').firstChild.style.width=Math.max(0,pl.hp)+'%';
-    $('hint').textContent=hint;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0;}
+    updTouchMode();$('hint').textContent=touchTxt(hint);if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0;}
     const km=pl.mode+(pl.swim?'s':'');if(km!==updKeys.last){updKeys.last=km;updKeys();}
     drawMini();}
   renderer.clear();renderer.render(scene,camera);if(sword.visible){renderer.clearDepth();renderer.render(vmScene,vmCam);}}
 requestAnimationFrame(frame);
+// ---------- commandes tactiles ----------
+if(TOUCH){document.body.classList.add('touch');$('touchHelp').style.display='block';
+  const jb=$('joyb'),jk=$('joyk');let joyId=null,jx0=0,jy0=0,lookId=null,lx0=0,ly0=0;
+  const R0=60;
+  canvas.addEventListener('touchstart',e=>{e.preventDefault();if(!started||paused)return;for(const t of e.changedTouches){
+    if(t.clientX<innerWidth*0.42&&joyId===null){joyId=t.identifier;jx0=t.clientX;jy0=t.clientY;jb.style.left=jx0+'px';jb.style.top=jy0+'px';jb.style.display='block';jk.style.transform='';}
+    else if(lookId===null){lookId=t.identifier;lx0=t.clientX;ly0=t.clientY;}}},{passive:false});
+  canvas.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){
+    if(t.identifier===joyId){let dx=t.clientX-jx0,dy=t.clientY-jy0;const d=Math.hypot(dx,dy);if(d>R0){dx*=R0/d;dy*=R0/d;}jk.style.transform=`translate(${dx}px,${dy}px)`;
+      joy.x=dx/R0;joy.y=-dy/R0;joy.m=Math.min(1,d/R0);}
+    else if(t.identifier===lookId){const dx=t.clientX-lx0,dy=t.clientY-ly0;lx0=t.clientX;ly0=t.clientY;
+      if(pl.tp&&pl.mode==='helm'){cam.yaw-=dx*0.007;cam.pitch=clamp(cam.pitch+dy*0.005,-0.15,1.3);}
+      else{pl.yaw=wrapA(pl.yaw-dx*0.005);pl.pitch=clamp(pl.pitch-dy*0.004,-1.45,1.45);}}}},{passive:false});
+  const tend=e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===joyId){joyId=null;joy.x=joy.y=joy.m=0;jb.style.display='none';}if(t.identifier===lookId)lookId=null;}};
+  canvas.addEventListener('touchend',tend,{passive:false});canvas.addEventListener('touchcancel',tend,{passive:false});
+  const btn=(id,down,up)=>{const el=$(id);el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(!started||(paused&&id!=='tPause')||shopOpen)return;el.classList.add('on');down&&down();},{passive:false});
+    const u=e=>{e.preventDefault();el.classList.remove('on');up&&up();};el.addEventListener('touchend',u,{passive:false});el.addEventListener('touchcancel',u,{passive:false});};
+  btn('tPort',()=>fire(1));btn('tStar',()=>fire(-1));
+  btn('tRp',()=>keys['KeyR']=true,()=>keys['KeyR']=false);btn('tRm',()=>keys['KeyF']=true,()=>keys['KeyF']=false);
+  btn('tView',()=>{pl.tp=!pl.tp;if(pl.tp){cam.yaw=0;cam.pitch=0.28;}});
+  btn('tSword',()=>swing());btn('tBlock',()=>pl.mblock=true,()=>pl.mblock=false);
+  btn('tJump',()=>keys['Space']=true,()=>keys['Space']=false);
+  btn('tAct',()=>action());btn('tPause',()=>togglePause());
+  btn('tFull',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(err){}});
+  $('pause').addEventListener('touchstart',e=>{e.preventDefault();if(paused)togglePause();},{passive:false});
+  const orient=()=>{$('portrait').style.display=innerHeight>innerWidth*1.1&&started?'block':'none';};addEventListener('resize',orient);setInterval(orient,1000);}
+function updTouchMode(){if(!TOUCH)return;const m=pl.mode==='helm'?'m-helm':(pl.swim?'m-swim':'m-walk');if(document.body.dataset.m!==m){document.body.classList.remove('m-helm','m-walk','m-swim');document.body.classList.add(m);document.body.dataset.m=m;}}
 const SV=loadSave();
 if(SV){$('start').textContent=`Continuer (${SV.gold|0} pièces, ${(SV.opened||[]).filter(Boolean).length} trésor(s))`;$('newg').style.display='inline-block';}
-function begin(){$('overlay').style.display='none';started=true;if(!AC)initAudio();canvas.focus();updKeys();}
+function begin(){if(TOUCH){try{document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}}$('overlay').style.display='none';started=true;if(!AC)initAudio();canvas.focus();updKeys();}
 $('start').onclick=()=>{if(P.dead){location.reload();return;}if(SV){applySave(SV);say('Bon retour, capitaine !',3);}else say('Tu es à la barre. Hisse la voile (Z) et prends le vent !',4);begin();};
 $('newg').onclick=()=>{try{localStorage.removeItem('ecumeSave');}catch(e){}say('Hisse la voile (Z) et prends le vent !',4);begin();save();};
 window.__game={pl,NPCS,ships,action,swing,PW,WRIGHT,P,enemies,foot,CHESTS,wind,fire,ISL,storm,UP,LOOT,openShop,buy,dropLoot,worldH};
