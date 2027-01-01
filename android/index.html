@@ -16,6 +16,10 @@ img{display:block;width:100%;border-radius:10px}
 #go:focus-visible{outline:3px solid #f1eee7}
 p{color:#b5bac0;margin:0 0 20px}
 li{margin:0 0 10px}
+h2{margin:32px 0 8px;font-size:22px}
+#choix{display:block;width:100%;margin:0 0 12px;padding:16px;border:2px solid #b5bac0;border-radius:10px;background:none;color:#f1eee7;font:700 18px system-ui,sans-serif;text-align:center}
+#choix:focus-visible{outline:3px solid #f1eee7}
+#avis{min-height:3em;color:#f1eee7}
 </style>
 </head>
 <body>
@@ -23,12 +27,38 @@ li{margin:0 0 10px}
 <h1>Pleins Gaz 3D pour Android</h1>
 <img src="apercu.jpg" alt="Course de GT dans le jeu">
 <a id="go" href="PleinsGaz3D-1.4.apk" download>Télécharger le jeu</a>
-<p>Version 1.4, 94 Mo, Android 7 ou plus.</p>
+<p>Version 1.4, 94 Mo, Android 7 ou plus. Attends la fin du téléchargement avant d'ouvrir le fichier.</p>
 <ol>
 <li>Touche le bouton. Si Chrome dit que le fichier peut être dangereux, choisis « Télécharger quand même ».</li>
 <li>Ouvre le fichier téléchargé. La première fois, le téléphone demande d'autoriser Chrome à installer des applis : accepte, puis reviens en arrière.</li>
 <li>Touche « Installer ».</li>
 </ol>
+<h2>« Package non valide » ?</h2>
+<p>Le fichier a pu s'abîmer pendant le téléchargement. Choisis-le ici, la page te dit s'il est bon.</p>
+<input id="f" type="file" hidden>
+<button id="choix" type="button">Vérifier le fichier téléchargé</button>
+<p id="avis" role="status"></p>
 </main>
+<script>
+const TAILLE=93715161,EMPREINTE='8ca5479b361d892d0106c078104c2aeb45e748005b1016aa111768694bd54af4';
+const $=i=>document.getElementById(i),mo=n=>(n/1e6).toFixed(1).replace('.',',')+' Mo';
+$('choix').onclick=()=>$('f').click();
+$('f').onchange=async()=>{
+  const f=$('f').files[0];
+  if(!f)return;
+  const refaire=' Supprime-le, recharge cette page, puis télécharge le jeu de nouveau en restant sur le Wi-Fi.';
+  if(f.size!==TAILLE){
+    $('avis').textContent='Ce fichier fait '+mo(f.size)+' au lieu de '+mo(TAILLE)+(f.size<TAILLE?' : il est incomplet, ou c\'est une ancienne version.':' : ce n\'est pas la version 1.4.')+refaire;
+    return;
+  }
+  $('avis').textContent='Vérification…';
+  try{
+    const h=new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()));
+    const e=[...h].map(x=>x.toString(16).padStart(2,'0')).join('');
+    $('avis').textContent=e===EMPREINTE?'Le fichier est bon et complet. Si l\'installation échoue encore, fais une capture du message et envoie-la.':'Le fichier est abîmé.'+refaire;
+  }catch(x){$('avis').textContent='Le fichier a la bonne taille, mais la page n\'a pas pu le lire en entier.'}
+  $('f').value='';
+};
+</script>
 </body>
 </html>
